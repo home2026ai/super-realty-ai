@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors'); 
 const fs = require('fs');
 const path = require('path');
-const { GoogleGenAI, Modality } = require("@google/genai");
+const listing = require('./listing-search');
 require('dotenv').config(); 
 
 // 1. 建立 app (只准出現這一次！)
@@ -25,20 +25,6 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' })); 
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// --- 順序 3：初始化 AI ---
-const hasApiKey = Boolean(process.env.GEMINI_API_KEY);
-console.log(`🔑 GEMINI_API_KEY exists: ${hasApiKey}`);
-const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const SYSTEM_PROMPT = `
-你是房地產專業助理。
-允許話題：房地產物件、房地產法規、房地產稅務、房地產租賃、房地產相關資訊。
-其他不相關內容不要出現。
-使用者提到 A7/A8/A9 時，一律解讀為機捷站點（A7=A7體育大學站、A8長庚醫院站、A9林口站）。
-不得提及汽車品牌或車型；若使用者的內容可能被誤解為車款，請引導回房地產需求。
-如果使用者有上傳圖片或文件，必須直接分析附件內容；不要回答你無法看圖、無法看附件，除非附件資料真的損壞或無法辨識。
-`.trim();
-const chatHistoryStore = new Map();
-const MAX_HISTORY = 12;
 const LISTING_ENDPOINT = "https://www.great-home.com.tw/ajax/dataService.aspx?job=search&path=house";
 const LISTING_HTML_BASE = "https://www.great-home.com.tw/buyhouse";
 const LISTING_HEADERS = {
@@ -174,86 +160,6 @@ function formatTaiwanDate(date = new Date()) {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-}
-
-function buildRealPriceReviewPrompt(item, todayText) {
-    const communityName = String(item?.communityName || "").trim();
-    const address = String(item?.address || "").trim();
-    const title = String(item?.title || "").trim();
-    const openPrice = Number(item?.price);
-    const openUnitPrice = item?.openUnitPrice || "資料不足";
-    const queryBase = communityName || address || title || "未知物件";
-    return `
-你是台灣房地產資料整理助理。請使用 Google Search 查詢「${queryBase}」相關的社區成交實價登錄公開資訊，並只整理「從 ${todayText} 往前推一年」這段期間內的資料。
-
-重要規則：
-1. 只可整理近一年的公開資訊；超出一年不要納入。
-2. 若找不到足夠可信的近一年資料，hasData 必須為 false，summary 寫「資料不足」。
-3. 不得捏造成交月份、總價、單價、成交筆數、平均值。
-4. 若查到的是同社區或高度相關同案名資料，可整理；若只有模糊路段資料，請在 summary 說明限制。
-5. 請只回傳 JSON，不要回傳 markdown 或額外說明。
-
-你目前已知的開價資訊：
-- 物件名稱：${title || "資料不足"}
-- 社區名稱：${communityName || "資料不足"}
-- 地址：${address || "資料不足"}
-- 開價：${Number.isFinite(openPrice) && openPrice > 0 ? `${openPrice} 萬` : "資料不足"}
-- 開價單價：${openUnitPrice}
-
-請使用這個 JSON 格式：
-{
-  "communityName": "字串",
-  "period": "${todayText} 往前一年",
-  "hasData": true,
-  "summary": "一句到兩句摘要",
-  "avgUnitPriceWanPerPing": "例如 43.2 萬/坪 或 資料不足",
-  "unitPriceRangeWanPerPing": "例如 42.1-44.8 萬/坪 或 資料不足",
-  "sampleDeals": [
-    {
-      "month": "例如 2025-11",
-      "floor": "例如 8樓",
-      "totalPriceWan": "例如 1328 萬",
-      "unitPriceWanPerPing": "例如 43.1 萬/坪"
-    }
-  ]
-}
-    `.trim();
-}
-
-function parseGeminiJsonResponse(text) {
-    const raw = String(text || "").trim();
-    if (!raw) {
-        throw new Error("empty gemini json response");
-    }
-    const jsonText = raw
-        .replace(/^```json\s*/i, "")
-        .replace(/^```\s*/i, "")
-        .replace(/```$/i, "")
-        .trim();
-    return JSON.parse(jsonText);
-}
-
-function normalizeRealPriceReviewResult(item, parsed, todayText) {
-    const sampleDeals = Array.isArray(parsed?.sampleDeals) ? parsed.sampleDeals : [];
-    return {
-        queryKey: String(item?.sn || item?.id || item?.communityName || item?.title || "").trim(),
-        title: String(item?.title || "").trim(),
-        communityName: String(parsed?.communityName || item?.communityName || "").trim() || "資料不足",
-        period: String(parsed?.period || `${todayText} 往前一年`).trim(),
-        hasData: Boolean(parsed?.hasData),
-        summary: String(parsed?.summary || "資料不足").trim() || "資料不足",
-        avgUnitPriceWanPerPing: String(parsed?.avgUnitPriceWanPerPing || "資料不足").trim() || "資料不足",
-        unitPriceRangeWanPerPing: String(parsed?.unitPriceRangeWanPerPing || "資料不足").trim() || "資料不足",
-        sampleDeals: sampleDeals
-            .map((deal) => ({
-                month: String(deal?.month || "").trim(),
-                floor: String(deal?.floor || "").trim(),
-                totalPriceWan: String(deal?.totalPriceWan || "").trim(),
-                unitPriceWanPerPing: String(deal?.unitPriceWanPerPing || "").trim()
-            }))
-            .filter((deal) => deal.month || deal.floor || deal.totalPriceWan || deal.unitPriceWanPerPing)
-            .slice(0, 5)
-    };
 }
 
 function setYouTubeMetaCache(playlistId, payload) {
@@ -940,121 +846,6 @@ function matchesKeywordTag(item, criteria) {
     return true;
 }
 
-function getHistory(sessionId) {
-    if (!sessionId) return [];
-    if (!chatHistoryStore.has(sessionId)) {
-        chatHistoryStore.set(sessionId, []);
-    }
-    return chatHistoryStore.get(sessionId);
-}
-
-function pushHistory(sessionId, role, parts) {
-    if (!sessionId) return;
-    const history = getHistory(sessionId);
-    history.push({ role, parts });
-    if (history.length > MAX_HISTORY) {
-        history.splice(0, history.length - MAX_HISTORY);
-    }
-}
-
-function extractResponseText(response) {
-    if (!response) return "";
-    if (typeof response.text === "function") {
-        return response.text() || "";
-    }
-    if (typeof response.text === "string") {
-        return response.text;
-    }
-    const candidateText = (response.candidates || [])
-        .flatMap((cand) => cand?.content?.parts || [])
-        .filter((part) => typeof part?.text === "string")
-        .map((part) => part.text)
-        .join("\n")
-        .trim();
-    return candidateText;
-}
-
-async function generateGeminiContent(model, contents, config = undefined) {
-    return genAI.models.generateContent({
-        model,
-        contents,
-        ...(config ? { config } : {})
-    });
-}
-
-async function generateGeminiContentStream(model, contents, config = undefined) {
-    return genAI.models.generateContentStream({
-        model,
-        contents,
-        ...(config ? { config } : {})
-    });
-}
-
-function delay(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function isRetryableGeminiError(error) {
-    const status = error?.status || error?.response?.status || error?.cause?.status || null;
-    const text = JSON.stringify(getErrorDetails(error) || {}).toLowerCase();
-    return status === 429 || status === 500 || status === 503 ||
-        text.includes("unavailable") ||
-        text.includes("high demand") ||
-        text.includes("temporarily") ||
-        text.includes("overloaded") ||
-        text.includes("rate limit");
-}
-
-async function generateGeminiContentWithRetry(model, contents, config = undefined, retries = 2) {
-    let lastError = null;
-    for (let attempt = 0; attempt <= retries; attempt += 1) {
-        try {
-            return await generateGeminiContent(model, contents, config);
-        } catch (error) {
-            lastError = error;
-            if (!isRetryableGeminiError(error) || attempt === retries) {
-                throw error;
-            }
-            const waitMs = 900 * (attempt + 1);
-            console.warn(`⏳ Retry ${attempt + 1}/${retries} for ${model} after ${waitMs}ms`);
-            await delay(waitMs);
-        }
-    }
-    throw lastError;
-}
-
-async function generateGeminiContentStreamWithRetry(model, contents, config = undefined, retries = 0) {
-    let lastError = null;
-    for (let attempt = 0; attempt <= retries; attempt += 1) {
-        try {
-            return await generateGeminiContentStream(model, contents, config);
-        } catch (error) {
-            lastError = error;
-            if (!isRetryableGeminiError(error) || attempt === retries) {
-                throw error;
-            }
-            const waitMs = 900 * (attempt + 1);
-            console.warn(`⏳ Stream retry ${attempt + 1}/${retries} for ${model} after ${waitMs}ms`);
-            await delay(waitMs);
-        }
-    }
-    throw lastError;
-}
-
-function getErrorDetails(error) {
-    return {
-        status: error?.status || error?.response?.status || error?.cause?.status || null,
-        message: error?.message || null,
-        responseBody:
-            error?.response?.data ||
-            error?.response?.body ||
-            error?.response ||
-            error?.error ||
-            error?.cause ||
-            null
-    };
-}
-
 app.post('/api/agents/login', (req, res) => {
     const { agentId, password } = req.body || {};
     if (!agentId || !password) {
@@ -1213,624 +1004,91 @@ app.get('/api/listing-detail', async (req, res) => {
     }
 });
 
+// --- 順序 4：API 路由開始 ---
+// --- 找房 ---
+async function postListing(q) {
+    const resp = await fetch(LISTING_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", ...LISTING_HEADERS },
+        body: new URLSearchParams({ q, rlg: "1" }).toString(),
+        signal: AbortSignal.timeout(20000)
+    });
+    if (!resp.ok) throw new Error(`Listing fetch failed: ${resp.status}`);
+    return resp.text();
+}
+
+async function searchListings(query, { onStart, onItem, onProgress }, spec = null) {
+    const picked = spec ? listing.buttonSearch(spec) : null;
+    const criteria = picked ? picked.criteria : listing.refineCriteria(query, parseSearchQuery(query));
+    const cityKeys = (criteria.cityKeys && criteria.cityKeys.length)
+        ? criteria.cityKeys
+        : (criteria.cityKey ? [criteria.cityKey] : []);
+    if (!cityKeys.length) return null;
+    const needsDetail = !!((criteria.nearKeywords && criteria.nearKeywords.length) || criteria.communityName);
+    const info = { ...criteria, cityKeys, serverFiltered: true };
+    const filterSets = picked ? picked.filterSets : [listing.officialFilters(criteria)];
+    const searches = cityKeys.flatMap((key) => filterSets.map((filters) => ({ key, filters })));
+    onStart(info);
+    const jobs = [];
+    const progress = searches.map(() => ({ done: 0, total: 1 }));
+    const sum = (k) => progress.reduce((n, p) => n + p[k], 0);
+    await Promise.all(searches.map(({ key, filters }, i) => listing.fetchAll(key, filters, postListing, (rows, done, total) => {
+        progress[i] = { done, total };
+        const items = rows.filter((raw) => listing.matchesLocal(raw, criteria))
+            .map((raw) => ({ ...mapListing(raw), parking: listing.parkingOf(raw) }));
+        if (!needsDetail) items.forEach(onItem);
+        else jobs.push(...items);
+        onProgress({ pagesFetched: sum("done"), totalPages: sum("total") });
+    })));
+    await runWithConcurrency(jobs, DETAIL_CONCURRENCY, async (item) => {
+        let detail;
+        try {
+            detail = await fetchListingDetailData(item.id);
+        } catch (e) {
+            return;
+        }
+        const text = `${(detail?.features || []).join(" ")} ${(detail?.nearby || []).join(" ")} ${(detail?.details || []).join(" ")} ${item.desc || ""}`;
+        if (criteria.communityName && !matchesCommunityName(`${item.title} ${item.address} ${text}`, criteria.communityName)) return;
+        if (criteria.nearKeywords && criteria.nearKeywords.length && !matchesNearKeywords(text, criteria.nearKeywords)) return;
+        onItem(item);
+    });
+    return { criteria: info, pagesFetched: sum("done"), totalPages: sum("total") };
+}
+
 app.get('/api/listings-stream', async (req, res) => {
     const query = typeof req.query.q === "string" ? req.query.q : "";
-    const criteria = parseSearchQuery(query);
-
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
     if (res.flushHeaders) res.flushHeaders();
-
-    const sendEvent = (event, payload) => {
-        res.write(`event: ${event}\n`);
-        res.write(`data: ${JSON.stringify(payload)}\n\n`);
-    };
-
-    const cityKeys = (criteria.cityKeys && criteria.cityKeys.length)
-        ? criteria.cityKeys
-        : (criteria.cityKey ? [criteria.cityKey] : []);
-    if (!cityKeys.length) {
-        sendEvent("needCity", { text: "請指定城市（例如：桃園/新北）。", needCity: true });
-        res.end();
-        return;
-    }
-
-    let aborted = false;
-    req.on("close", () => {
-        aborted = true;
-    });
-
+    const sendEvent = (event, payload) => res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
     try {
-        let pagesFetched = 0;
-        let totalPages = 0;
-        const firstPages = [];
-        const useHtmlMode = shouldUseHtmlListing(criteria);
-        const needsDetail = !!(
-            criteria &&
-            (
-                (Array.isArray(criteria.nearKeywords) && criteria.nearKeywords.length > 0) ||
-                criteria.communityName
-            )
-        );
-
-        for (const key of cityKeys) {
-            let firstPage = null;
-            let cityTotal = 0;
-            if (useHtmlMode) {
-                const html = await fetchListingPageHtml(key, criteria.startPage, criteria);
-                firstPage = { html };
-                cityTotal = extractTotalPagesFromHtml(html) || criteria.startPage;
-            } else {
-                const jsonPage = await fetchListingPage(key, criteria.startPage, criteria);
-                firstPage = { json: jsonPage };
-                cityTotal = jsonPage && jsonPage.a ? parseInt(jsonPage.a, 10) : criteria.startPage;
-            }
-            totalPages += cityTotal;
-            pagesFetched += 1;
-            firstPages.push({ key, firstPage, cityTotal });
-        }
-
-        sendEvent("info", { pagesFetched, totalPages, criteria: { ...criteria, cityKeys, serverFiltered: needsDetail } });
-
-        for (const entry of firstPages) {
-            let firstItems = [];
-            if (useHtmlMode) {
-                firstItems = parseListItemsFromHtml(entry.firstPage.html || "");
-            } else {
-                firstItems = (entry.firstPage.json && entry.firstPage.json.data) ? entry.firstPage.json.data.map(mapListing) : [];
-            }
-            if (!needsDetail) {
-                for (const item of firstItems) {
-                    if (matchesCriteria(item, criteria) && matchesStreetWhitelist(item, criteria) && matchesKeywordTag(item, criteria)) {
-                        sendEvent("item", item);
-                    }
-                }
-            } else {
-                await runWithConcurrency(firstItems, DETAIL_CONCURRENCY, async (item) => {
-                    if (!matchesCriteriaWithoutCommunity(item, criteria) || !matchesStreetWhitelist(item, criteria) || !matchesKeywordTag(item, criteria)) return;
-                    let detail = null;
-                    try {
-                        detail = await fetchListingDetailData(item.id);
-                    } catch (e) {
-                        return;
-                    }
-                    if (matchesCriteriaWithDetail(item, criteria, detail)) {
-                        sendEvent("item", item);
-                    }
-                });
-            }
-        }
-
-        for (const entry of firstPages) {
-            for (let p = criteria.startPage + 1; p <= entry.cityTotal; p += 1) {
-                if (aborted) break;
-                let items = [];
-                if (useHtmlMode) {
-                    const html = await fetchListingPageHtml(entry.key, p, criteria);
-                    items = parseListItemsFromHtml(html || "");
-                } else {
-                    const data = await fetchListingPage(entry.key, p, criteria);
-                    items = (data && data.data) ? data.data.map(mapListing) : [];
-                }
-                pagesFetched += 1;
-                if (!needsDetail) {
-                    for (const item of items) {
-                        if (matchesCriteria(item, criteria) && matchesStreetWhitelist(item, criteria) && matchesKeywordTag(item, criteria)) {
-                            sendEvent("item", item);
-                        }
-                    }
-                } else {
-                    await runWithConcurrency(items, DETAIL_CONCURRENCY, async (item) => {
-                        if (!matchesCriteriaWithoutCommunity(item, criteria) || !matchesStreetWhitelist(item, criteria) || !matchesKeywordTag(item, criteria)) return;
-                        let detail = null;
-                        try {
-                            detail = await fetchListingDetailData(item.id);
-                        } catch (e) {
-                            return;
-                        }
-                        if (matchesCriteriaWithDetail(item, criteria, detail)) {
-                            sendEvent("item", item);
-                        }
-                    });
-                }
-                sendEvent("progress", { pagesFetched, totalPages });
-            }
-        }
-
-        sendEvent("done", { pagesFetched, totalPages, criteria });
+        const spec = typeof req.query.f === "string" ? JSON.parse(req.query.f) : null;
+        const result = await searchListings(query, {
+            onStart: (criteria) => sendEvent("info", { pagesFetched: 0, totalPages: 0, criteria }),
+            onItem: (item) => sendEvent("item", item),
+            onProgress: (p) => sendEvent("progress", p)
+        }, spec);
+        if (!result) sendEvent("needCity", { text: "請指定城市（例如：桃園/新北）。", needCity: true });
+        else sendEvent("done", result);
     } catch (error) {
         console.error("❌ Listing Stream API 錯誤詳情:", error);
         sendEvent("searchError", { text: "物件搜尋失敗：" + error.message });
     }
-
     res.end();
-});
-
-// --- 順序 4：API 路由開始 ---
-app.post('/api/listing-intent', async (req, res) => {
-    try {
-        const { message } = req.body || {};
-        const rawMessage = String(message || "").trim();
-        if (!rawMessage) {
-            res.status(400).json({ error: "message required" });
-            return;
-        }
-
-        const prompt = `
-你是房地產找房意圖判斷器。請判斷使用者這句話是否「可能是在找房」。
-
-重要規則：
-1. 只回傳 JSON，不要回傳任何額外文字。
-2. 若使用者輸入像 1600、2000 這種未標示單位的數字，且上下文像找房需求，預設視為總價「萬元」。
-3. 若提到林口，region 回傳 "linkou"。
-4. 若提到龜山但沒明確 A7/A8，region 回傳 "guishan"。
-5. 若提到 A7，region 回傳 "a7"；提到 A8，region 回傳 "a8"。
-6. 若看起來在找房但完全沒提區域，region 回傳 "unknown"。
-7. 若不是找房需求，isListing 回傳 false，其他欄位盡量填 null 或 "none"。
-
-請使用這個 JSON 格式：
-{
-  "isListing": true,
-  "region": "linkou|guishan|a7|a8|unknown|none",
-  "rooms": 2,
-  "budgetMaxWan": 1600,
-  "minAreaPing": null,
-  "maxAreaPing": null
-}
-
-使用者輸入：
-${rawMessage}
-        `.trim();
-
-        const response = await generateGeminiContentWithRetry(
-            "gemini-2.5-flash",
-            [{ role: 'user', parts: [{ text: prompt }] }],
-            { responseMimeType: "application/json" }
-        );
-        const text = extractResponseText(response).trim();
-        const jsonText = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-        const parsed = JSON.parse(jsonText);
-        const normalized = {
-            isListing: Boolean(parsed?.isListing),
-            region: String(parsed?.region || "none").toLowerCase(),
-            rooms: Number.isFinite(Number(parsed?.rooms)) ? Number(parsed.rooms) : null,
-            budgetMaxWan: Number.isFinite(Number(parsed?.budgetMaxWan)) ? Number(parsed.budgetMaxWan) : null,
-            minAreaPing: Number.isFinite(Number(parsed?.minAreaPing)) ? Number(parsed.minAreaPing) : null,
-            maxAreaPing: Number.isFinite(Number(parsed?.maxAreaPing)) ? Number(parsed.maxAreaPing) : null
-        };
-        res.json(normalized);
-    } catch (error) {
-        console.error("❌ listing-intent error:", getErrorDetails(error));
-        res.status(500).json({ error: "listing-intent failed" });
-    }
-});
-
-app.post('/api/chat', async (req, res) => {
-    // ... 處理邏輯 ...
-    try {
-        const { message, imageData, attachmentData, attachmentMimeType, attachmentName, sessionId } = req.body;
-        const inlineData = attachmentData || imageData || null;
-        const inlineMimeType = attachmentMimeType || (imageData ? "image/jpeg" : null);
-        const messageLength = message ? message.length : 0;
-        const imageLength = inlineData ? inlineData.length : 0;
-
-        // 🌟 關鍵修正：確保 parts 裡面的每一個元素都是物件格式
-        // server.js 第 27 行開始
-let promptParts = [];
-
-if (inlineData && inlineMimeType) {
-    // 🌟 確保這一塊被正確 push 進去
-    promptParts.push({
-        inlineData: {
-            data: inlineData,
-            mimeType: inlineMimeType
-        }
-    });
-}
-
-// 🌟 文字必須放在陣列的最後
-const attachmentHint = attachmentName ? `\n附件名稱：${attachmentName}` : "";
-const attachmentInstruction = inlineMimeType
-    ? /^image\//i.test(inlineMimeType)
-        ? `\n這次請直接分析使用者上傳的圖片內容，若是截圖請辨識畫面中的文字與重點。`
-        : `\n這次請直接分析使用者上傳的文件內容，先摘要再回答問題。`
-    : "";
-const combinedText = `${SYSTEM_PROMPT}\n\n${message}${attachmentHint}${attachmentInstruction}`;
-promptParts.push({ text: combinedText });
-
-        const history = getHistory(sessionId);
-        const contents = [...history, { role: 'user', parts: promptParts }];
-
-        console.log(`📩 message length: ${messageLength}, attachment length: ${imageLength}, mime: ${inlineMimeType || "none"}`);
-
-        const modelNames = inlineMimeType && /^image\//i.test(inlineMimeType)
-            ? [
-                "gemini-2.5-flash-image",
-                "gemini-2.5-flash-image-preview",
-                "gemini-2.5-flash"
-            ]
-            : [
-                "gemini-2.5-flash",
-                "gemini-2.0-flash"
-            ];
-
-        let usedModel = null;
-        let responseText = null;
-        let lastError = null;
-
-        for (const modelName of modelNames) {
-            try {
-                const response = await generateGeminiContentWithRetry(modelName, contents);
-                responseText = extractResponseText(response);
-                usedModel = modelName;
-                break;
-            } catch (error) {
-                lastError = error;
-                console.warn(`⚠️ Model failed: ${modelName}`);
-            }
-        }
-
-        if (!responseText) {
-            console.error("❌ API 錯誤詳情:", getErrorDetails(lastError));
-            throw lastError || new Error("All models failed");
-        }
-
-        console.log(`✅ Using model: ${usedModel}`);
-        pushHistory(sessionId, 'user', promptParts);
-        pushHistory(sessionId, 'model', [{ text: responseText }]);
-        res.json({ text: responseText });
-
-    } catch (error) {
-        console.error("❌ API 錯誤詳情:", error); // 這行能幫我們在黑窗抓出連線失敗的原因
-        const details = getErrorDetails(error);
-        const status = details.status || 500;
-        const isBusy = isRetryableGeminiError(error);
-        const busyText = inlineMimeType
-            ? "附件分析服務目前流量較高，請稍後再試一次。"
-            : "AI 服務目前流量較高，請稍後再試一次。";
-        res.status(status).json({
-            text: isBusy
-                ? busyText
-                : `分析失敗：${details.message || "未知錯誤"}`
-        });
-    }
-});
-
-app.post('/api/review-real-price-search', async (req, res) => {
-    try {
-        const items = Array.isArray(req.body?.items) ? req.body.items : [];
-        if (!items.length) {
-            res.status(400).json({ error: "items required" });
-            return;
-        }
-
-        const todayText = formatTaiwanDate(new Date());
-        const results = await Promise.all(items.map(async (item) => {
-            try {
-                const prompt = buildRealPriceReviewPrompt(item, todayText);
-                const response = await generateGeminiContentWithRetry(
-                    "gemini-2.5-flash",
-                    [{ role: 'user', parts: [{ text: prompt }] }],
-                    {
-                        responseMimeType: "application/json",
-                        tools: [{ googleSearch: {} }]
-                    },
-                    1
-                );
-                const parsed = parseGeminiJsonResponse(extractResponseText(response));
-                return normalizeRealPriceReviewResult(item, parsed, todayText);
-            } catch (error) {
-                console.warn("⚠️ review-real-price-search item failed:", getErrorDetails(error));
-                return normalizeRealPriceReviewResult(item, {
-                    hasData: false,
-                    summary: "資料不足",
-                    avgUnitPriceWanPerPing: "資料不足",
-                    unitPriceRangeWanPerPing: "資料不足",
-                    sampleDeals: []
-                }, todayText);
-            }
-        }));
-
-        res.json({ results });
-    } catch (error) {
-        console.error("❌ review-real-price-search error:", getErrorDetails(error));
-        res.status(500).json({ error: "review-real-price-search failed" });
-    }
-});
-
-app.post('/api/chat-stream', async (req, res) => {
-    try {
-        const { message, imageData, attachmentData, attachmentMimeType, attachmentName, sessionId, skipHistory } = req.body;
-        const inlineData = attachmentData || imageData || null;
-        const inlineMimeType = attachmentMimeType || (imageData ? "image/jpeg" : null);
-
-        let promptParts = [];
-
-        if (inlineData && inlineMimeType) {
-            promptParts.push({
-                inlineData: {
-                    data: inlineData,
-                    mimeType: inlineMimeType
-                }
-            });
-        }
-
-        const attachmentHint = attachmentName ? `\n附件名稱：${attachmentName}` : "";
-        const attachmentInstruction = inlineMimeType
-            ? /^image\//i.test(inlineMimeType)
-                ? `\n這次請直接分析使用者上傳的圖片內容，若是截圖請辨識畫面中的文字與重點。`
-                : `\n這次請直接分析使用者上傳的文件內容，先摘要再回答問題。`
-            : "";
-        const combinedText = `${SYSTEM_PROMPT}\n\n${message}${attachmentHint}${attachmentInstruction}`;
-        promptParts.push({ text: combinedText });
-
-        const history = skipHistory ? [] : getHistory(sessionId);
-        const contents = [...history, { role: 'user', parts: promptParts }];
-
-        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-        res.setHeader("Cache-Control", "no-cache");
-        res.setHeader("Connection", "keep-alive");
-        res.setHeader("X-Accel-Buffering", "no");
-        if (res.flushHeaders) res.flushHeaders();
-
-        const sendEvent = (event, payload) => {
-            res.write(`event: ${event}\n`);
-            res.write(`data: ${JSON.stringify(payload)}\n\n`);
-            if (res.flush) res.flush();
-        };
-
-        const modelNames = inlineMimeType && /^image\//i.test(inlineMimeType)
-            ? [
-                "gemini-2.5-flash-image",
-                "gemini-2.5-flash-image-preview",
-                "gemini-2.5-flash"
-            ]
-            : [
-                "gemini-2.5-flash",
-                "gemini-2.0-flash"
-            ];
-
-        let usedModel = null;
-        let stream = null;
-        let lastError = null;
-
-        sendEvent("start", { phase: "connecting" });
-
-        for (const modelName of modelNames) {
-            try {
-                stream = await generateGeminiContentStreamWithRetry(modelName, contents);
-                usedModel = modelName;
-                break;
-            } catch (error) {
-                lastError = error;
-                console.warn(`⚠️ Stream model failed: ${modelName}`);
-            }
-        }
-
-        if (!stream) {
-            console.error("❌ chat-stream error:", getErrorDetails(lastError));
-            throw lastError || new Error("All stream models failed");
-        }
-
-        let responseText = "";
-        sendEvent("start", { phase: "streaming", model: usedModel });
-
-        for await (const chunk of stream) {
-            const delta = extractResponseText(chunk);
-            if (!delta) continue;
-            responseText += delta;
-            sendEvent("chunk", { text: delta });
-        }
-
-        pushHistory(sessionId, 'user', promptParts);
-        pushHistory(sessionId, 'model', [{ text: responseText }]);
-        sendEvent("done", { text: responseText, model: usedModel });
-        res.end();
-    } catch (error) {
-        console.error("❌ chat-stream error:", getErrorDetails(error));
-        if (!res.headersSent) {
-            res.status(500).json({ error: error.message || "chat-stream failed" });
-            return;
-        }
-        res.write(`event: error\n`);
-        res.write(`data: ${JSON.stringify({ error: error.message || "chat-stream failed" })}\n\n`);
-        res.end();
-    }
 });
 
 app.post('/api/listings', async (req, res) => {
     try {
-        const { query } = req.body;
-        const criteria = parseSearchQuery(query);
-        const cityKeys = (criteria.cityKeys && criteria.cityKeys.length)
-            ? criteria.cityKeys
-            : (criteria.cityKey ? [criteria.cityKey] : []);
-        if (!cityKeys.length) {
-            return res.status(400).json({
-                text: "請指定城市（例如：桃園/新北）。",
-                needCity: true
-            });
-        }
-
         const results = [];
-        let pagesFetched = 0;
-
-        let totalPages = 0;
-        const firstPages = [];
-        const useHtmlMode = shouldUseHtmlListing(criteria);
-        const needsDetail = !!(
-            criteria &&
-            (
-                (Array.isArray(criteria.nearKeywords) && criteria.nearKeywords.length > 0) ||
-                criteria.communityName
-            )
-        );
-        for (const key of cityKeys) {
-            let firstPage = null;
-            let cityTotal = 0;
-            if (useHtmlMode) {
-                const html = await fetchListingPageHtml(key, criteria.startPage, criteria);
-                firstPage = { html };
-                cityTotal = extractTotalPagesFromHtml(html) || criteria.startPage;
-            } else {
-                const jsonPage = await fetchListingPage(key, criteria.startPage, criteria);
-                firstPage = { json: jsonPage };
-                cityTotal = jsonPage && jsonPage.a ? parseInt(jsonPage.a, 10) : criteria.startPage;
-            }
-            pagesFetched += 1;
-            totalPages += cityTotal;
-            firstPages.push({ key, firstPage, cityTotal });
-        }
-
-        for (const entry of firstPages) {
-            let firstItems = [];
-            if (useHtmlMode) {
-                firstItems = parseListItemsFromHtml(entry.firstPage.html || "");
-            } else {
-                firstItems = (entry.firstPage.json && entry.firstPage.json.data) ? entry.firstPage.json.data.map(mapListing) : [];
-            }
-            if (!needsDetail) {
-                for (const item of firstItems) {
-                    if (matchesCriteria(item, criteria) && matchesStreetWhitelist(item, criteria) && matchesKeywordTag(item, criteria)) {
-                        results.push(item);
-                    }
-                }
-            } else {
-                await runWithConcurrency(firstItems, DETAIL_CONCURRENCY, async (item) => {
-                    if (!matchesCriteriaWithoutCommunity(item, criteria) || !matchesStreetWhitelist(item, criteria) || !matchesKeywordTag(item, criteria)) return;
-                    let detail = null;
-                    try {
-                        detail = await fetchListingDetailData(item.id);
-                    } catch (e) {
-                        return;
-                    }
-                    if (matchesCriteriaWithDetail(item, criteria, detail)) {
-                        results.push(item);
-                    }
-                });
-            }
-        }
-
-        for (const entry of firstPages) {
-            for (let p = criteria.startPage + 1; p <= entry.cityTotal; p += 1) {
-                let items = [];
-                if (useHtmlMode) {
-                    const html = await fetchListingPageHtml(entry.key, p, criteria);
-                    items = parseListItemsFromHtml(html || "");
-                } else {
-                    const data = await fetchListingPage(entry.key, p, criteria);
-                    items = (data && data.data) ? data.data.map(mapListing) : [];
-                }
-                pagesFetched += 1;
-                if (!needsDetail) {
-                    for (const item of items) {
-                        if (matchesCriteria(item, criteria) && matchesStreetWhitelist(item, criteria) && matchesKeywordTag(item, criteria)) {
-                            results.push(item);
-                        }
-                    }
-                } else {
-                    await runWithConcurrency(items, DETAIL_CONCURRENCY, async (item) => {
-                        if (!matchesCriteriaWithoutCommunity(item, criteria) || !matchesStreetWhitelist(item, criteria) || !matchesKeywordTag(item, criteria)) return;
-                        let detail = null;
-                        try {
-                            detail = await fetchListingDetailData(item.id);
-                        } catch (e) {
-                            return;
-                        }
-                        if (matchesCriteriaWithDetail(item, criteria, detail)) {
-                            results.push(item);
-                        }
-                    });
-                }
-            }
-        }
-
-        res.json({
-            results,
-            info: {
-                pagesFetched,
-                criteria
-            }
+        const result = await searchListings(String(req.body?.query || ""), {
+            onStart: () => {}, onItem: (item) => results.push(item), onProgress: () => {}
         });
+        if (!result) return res.status(400).json({ text: "請指定城市（例如：桃園/新北）。", needCity: true });
+        res.json({ results, info: { pagesFetched: result.pagesFetched, criteria: result.criteria } });
     } catch (error) {
         console.error("❌ Listing API 錯誤詳情:", error);
         res.status(500).json({ text: "物件搜尋失敗：" + error.message });
-    }
-});
-
-app.post('/api/design', async (req, res) => {
-    try {
-        const { style, imageData } = req.body;
-        if (!imageData) {
-            return res.status(400).json({ text: "請先上傳照片再進行房屋變裝。" });
-        }
-
-        const prompt = `請在不改變原始格局與結構的前提下，將此室內空間改為「${style || "現代風格"}」並產出裝修後的圖片。`;
-        const promptParts = [
-            {
-                inlineData: {
-                    data: imageData,
-                    mimeType: "image/jpeg"
-                }
-            },
-            { text: prompt }
-        ];
-
-        const modelNames = [
-            "gemini-2.5-flash-image",
-            "gemini-2.5-flash-image-preview",
-            "gemini-2.0-flash-exp-image-generation",
-            "gemini-2.5-flash"
-        ];
-
-        let usedModel = null;
-        let lastError = null;
-        let lastText = null;
-
-        for (const modelName of modelNames) {
-            try {
-                const response = await generateGeminiContent(
-                    modelName,
-                    [{ role: 'user', parts: promptParts }],
-                    { responseModalities: [Modality.TEXT, Modality.IMAGE] }
-                );
-                usedModel = modelName;
-
-                const candidates = response.candidates || [];
-                let imagePart = null;
-                for (const cand of candidates) {
-                    const parts = cand?.content?.parts || [];
-                    for (const part of parts) {
-                        if (part?.inlineData?.data && part?.inlineData?.mimeType?.startsWith("image/")) {
-                            imagePart = part.inlineData;
-                            break;
-                        }
-                    }
-                    if (imagePart) break;
-                }
-
-                if (imagePart) {
-                    console.log(`✅ Design image generated by: ${usedModel}`);
-                    return res.json({
-                        image: imagePart.data,
-                        mimeType: imagePart.mimeType || "image/png"
-                    });
-                }
-
-                lastText = extractResponseText(response);
-                console.warn(`⚠️ Model returned no image: ${modelName}`);
-            } catch (error) {
-                lastError = error;
-                console.warn(`⚠️ Model failed: ${modelName}`);
-            }
-        }
-
-        console.error("❌ Design API 錯誤詳情:", getErrorDetails(lastError));
-        res.status(500).json({ text: lastText || "房屋變裝失敗，請稍後再試。" });
-    } catch (error) {
-        console.error("❌ Design API 錯誤詳情:", error);
-        res.status(500).json({ text: "房屋變裝失敗：" + error.message });
     }
 });
 
