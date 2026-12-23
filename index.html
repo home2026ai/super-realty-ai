@@ -14148,23 +14148,36 @@ setAppScreen('chat');
 </script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
-.filter-panel{display:flex;flex-direction:column;gap:12px;width:100%;}
-.filter-panel .filter-title{font-size:13px;opacity:.75;margin-bottom:6px;}
-.filter-panel .interaction-container{margin:0;flex-wrap:wrap;}
-.filter-panel .int-btn.is-picked{background:#9b51e0 !important;color:#fff !important;border-color:#9b51e0 !important;}
-.filter-panel .filter-range{display:flex;align-items:flex-end;gap:6px;font-size:14px;white-space:nowrap;}
-.filter-panel .filter-range input{width:72px;padding:0 4px 2px;border:0;border-bottom:1px solid rgba(128,128,128,.8);border-radius:0;background:transparent;color:inherit;font-size:16px;text-align:center;outline:none;-moz-appearance:textfield;appearance:textfield;}
-.filter-panel .filter-range input:focus{border-bottom-color:#9b51e0;}
+.chat-box .msg.filter-msg{width:100%;max-width:560px;align-self:stretch;}
+.chat-box .filter-panel{display:flex;flex-direction:column;width:100%;box-sizing:border-box;padding:16px 16px 14px;border-radius:22px;background:rgba(128,128,128,.12);border:1px solid rgba(128,128,128,.22);font-weight:500;}
+.filter-panel .filter-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:6px;}
+.filter-panel .filter-head strong{font-size:17px;}
+.filter-panel .filter-head span{font-size:12px;opacity:.5;}
+.filter-panel [data-group]{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:12px;min-height:56px;border-bottom:1px solid rgba(128,128,128,.18);}
+.filter-panel .filter-title{font-size:14px;opacity:.65;white-space:nowrap;}
+.chat-box .filter-panel .filter-options{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin:0;padding:3px;border-radius:12px;background:rgba(128,128,128,.16);}
+.chat-box .filter-panel .filter-options.is-grid{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0;}
+.chat-box .filter-panel .filter-options .int-btn{width:auto;min-width:0;min-height:0;margin:0;padding:8px 0;border:0;border-radius:9px;background:transparent;color:inherit;box-shadow:none;font-size:14px;font-weight:600;line-height:1.3;text-align:center;white-space:nowrap;transform:none;}
+.chat-box .filter-panel .int-btn.is-picked{background:#9b51e0 !important;color:#fff !important;}
+.filter-panel .filter-range{display:flex;align-items:center;gap:8px;font-size:14px;}
+.filter-panel .filter-range span{opacity:.5;}
+.filter-panel .filter-range .filter-unit{width:1.2em;}
+.filter-panel .filter-range input{flex:1;width:0;min-width:0;height:36px;box-sizing:border-box;padding:0 6px;border:0;border-radius:10px;background:rgba(128,128,128,.16);color:inherit;font-size:16px;text-align:center;outline:1px solid transparent;-moz-appearance:textfield;appearance:textfield;}
+.filter-panel .filter-range input::placeholder{color:inherit;opacity:.35;font-size:13px;}
+.filter-panel .filter-range input:focus{outline-color:#9b51e0;}
 .filter-panel .filter-range input::-webkit-inner-spin-button,.filter-panel .filter-range input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
-.filter-panel .filter-more{display:none;flex-direction:column;gap:12px;}
+.filter-panel .filter-more{display:none;flex-direction:column;}
 .filter-panel .filter-more.is-open{display:flex;}
+.chat-box .filter-panel .filter-links{display:flex;justify-content:space-between;padding:6px 2px;}
+.chat-box .filter-panel .filter-links .int-btn{width:auto;min-width:0;min-height:0;margin:0;padding:8px 4px;border:0;background:transparent;box-shadow:none;color:inherit;opacity:.6;font-size:13px;}
+.chat-box .filter-panel .filter-submit{width:100%;margin:2px 0 0;padding:14px 0;border:0;border-radius:14px;background:#9b51e0;color:#fff;font-size:16px;font-weight:700;text-align:center;}
 </style>
 <script>
 // 首頁三顆地區按鈕 → 官網同款篩選按鈕
 const FILTER_GROUPS = [
     { key: 'q6', name: '類別', multi: true, options: [['住宅','1'],['店面','2']] },
     { key: 'q4', name: '總價', unit: '萬', options: [] },
-    { key: 'q5', name: '坪數（建坪）', unit: '坪', prefix: 'P', options: [] },
+    { key: 'q5', name: '坪數（建坪）', label: '建坪', unit: '坪', prefix: 'P', options: [] },
     { key: 'q9', name: '格局', multi: true, join: ',', options: [['1房','1_1'],['2房','2_2'],['3房','3_3'],['4房','4_4'],['5房','5_5']] },
     { key: 'q8', name: '屋齡', unit: '年', options: [] },
     { key: 'parking', name: '車位', options: [['有車位','有'],['無車位','無']] },
@@ -14172,15 +14185,15 @@ const FILTER_GROUPS = [
     { key: 'q13', name: '朝向', more: true, options: [['東','1'],['南','2'],['西','3'],['北','4'],['東南','5'],['東北','6'],['西南','7'],['西北','8']] }
 ];
 function showFilterPanel(area) {
-    const group = (g) => `<div data-group="${g.key}" data-multi="${g.multi ? 1 : 0}">${g.unit
-        ? `<div class="filter-range">${g.name}：<input type="number" inputmode="numeric" min="0" data-range="lo" aria-label="${g.name}最低"> - <input type="number" inputmode="numeric" min="0" data-range="hi" aria-label="${g.name}最高"> ${g.unit}</div>`
-        : `<div class="filter-title">${g.name}</div><div class="interaction-container">${g.options.map(([label, value]) => `<div class="int-btn ripple-btn" data-value="${value}" onclick="pickFilter(this)">${label}</div>`).join('')}</div>`}
-    </div>`;
-    const html = `<div class="filter-panel" data-area="${area}"><strong>${area}地區｜選好條件後按「開始找房」（不選代表不拘）</strong>`
+    const options = (g) => `<div class="interaction-container filter-options${g.options.length > 5 ? ' is-grid' : ''}">${g.options.map(([label, value]) => `<div class="int-btn ripple-btn" data-value="${value}" onclick="pickFilter(this)">${g.short ? label.replace(g.short, '') : label}</div>`).join('')}</div>`;
+    const range = (g) => `<div class="filter-range"><input type="number" inputmode="numeric" min="0" data-range="lo" placeholder="最低" aria-label="${g.name}最低"><span>–</span><input type="number" inputmode="numeric" min="0" data-range="hi" placeholder="最高" aria-label="${g.name}最高"><span class="filter-unit">${g.unit}</span></div>`;
+    const group = (g) => `<div data-group="${g.key}" data-multi="${g.multi ? 1 : 0}"><div class="filter-title">${g.label || g.name}</div>${g.unit ? range(g) : options(g)}</div>`;
+    const html = `<div class="filter-panel" data-area="${area}"><div class="filter-head"><strong>${area}地區找房</strong><span>不選代表不限</span></div>`
         + FILTER_GROUPS.filter((g) => !g.more).map(group).join('')
         + `<div class="filter-more">${FILTER_GROUPS.filter((g) => g.more).map(group).join('')}</div>`
-        + `<div class="interaction-container"><div class="int-btn ripple-btn" onclick="toggleMoreFilters(this)">更多條件</div><div class="int-btn ripple-btn" onclick="clearFilters(this)">清除</div><div class="int-btn ripple-btn is-picked" onclick="runFilterSearch(this)">開始找房</div></div></div>`;
-    addBotMsgHTML(html.replace(/>\s+</g, '><'));
+        + `<div class="filter-links"><div class="int-btn" onclick="toggleMoreFilters(this)">更多條件</div><div class="int-btn" onclick="clearFilters(this)">清除</div></div>`
+        + `<div class="int-btn ripple-btn filter-submit" onclick="runFilterSearch(this)">開始找房</div></div>`;
+    addBotMsgHTML(html.replace(/>\s+</g, '><'), 'filter-msg');
 }
 function pickFilter(btn) {
     const group = btn.closest('[data-group]');
