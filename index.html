@@ -6714,8 +6714,7 @@
             <div class="listing-review-dock" id="listingReviewWorkspaceDock"></div>
         </div>
         <div class="chat-box" id="chatBox">
-            <div class="msg ai msg-ai-welcome"><strong>你好，我是你的 AI 房產助理👋
-專門幫你快速搞懂 林口 / 龜山的房子值不值得買</strong>
+            <div class="msg ai msg-ai-welcome"><strong>你好，我是你的 AI 房產助理👋</strong>
 
 <strong>你可以直接跟我說👇</strong> 
 <strong>🏠找房：例如「我要找龜山3房車2500萬」</strong>
@@ -6727,7 +6726,9 @@
 
 <strong>👉我會幫你精準篩選，還可以直接幫你安排看房🏠</strong> 
 
-<strong>試試看輸入一句話，我幫你找最接近的物件👇</strong> </div>
+<strong>試試看輸入一句話，我幫你找最接近的物件👇
+或者按鈕</strong>
+<div class="interaction-container"><div class="int-btn ripple-btn" onclick="showFilterPanel('A7')">A7地區</div><div class="int-btn ripple-btn" onclick="showFilterPanel('A8')">A8地區</div><div class="int-btn ripple-btn" onclick="showFilterPanel('林口')">林口地區</div></div></div>
         </div>
         <div class="chat-footer">
             <div class="listing-review-dock" id="listingReviewDock"></div>
@@ -6753,14 +6754,7 @@
                             </svg>
                             <span class="composer-tool-label">房地產影音</span>
                         </button>
-                        <button type="button" class="composer-tool-btn" id="composerToolCalendar" aria-label="AI點評物件（行事曆）" title="AI點評物件（行事曆）">
-                            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M4.5 6 7.4 18 10.3 6"></path>
-                                <path d="M19.3 7.4c-.78-.93-1.95-1.4-3.18-1.4-1.56 0-2.82.89-2.82 2.13 0 3.18 6.2 1.62 6.2 5.52 0 2.2-1.99 3.35-4.2 3.35-1.44 0-2.81-.5-3.82-1.55"></path>
-                                <circle cx="21.2" cy="17.5" r="0.9" fill="currentColor" stroke="none"></circle>
-                            </svg>
-                            <span class="composer-tool-label">AI點評物件</span>
-                        </button>
+                        
                     </div>
                     <div class="send-stack is-send" id="sendStack">
                         <div class="send-btn ripple-btn send-action" id="sendBtn">↑</div>
@@ -8587,52 +8581,9 @@ async function sendMessage() {
     addUserMsgContent(val, attachment);
     input.value = '';
     removeComposerAttachment();
-    const loadingId = "load-" + Date.now();
-    const pendingQuery = getListingPending();
-    if (!attachment && pendingQuery && !hasListingCriteria(val)) {
-        clearListingPending();
-    }
-    const shouldSearchListing = !attachment && (isListingQuery(val) || (pendingQuery && hasListingCriteria(val)));
-    if (shouldSearchListing) {
-        let query = normalizeListingQuery(pendingQuery ? `${pendingQuery} ${val}` : val);
-        continueListingGuidance(query, pendingQuery, val, { allowCancel: false });
-        return;
-    }
-
-    if (!attachment && !pendingQuery) {
-        const intent = await detectListingIntent(val);
-        if (intent) {
-            let query = normalizeListingQuery(val, {
-                region: intent.region,
-                rooms: intent.rooms,
-                budgetMaxWan: intent.budgetMaxWan
-            });
-            if (intent.region === 'unknown' || intent.region === 'none') {
-                showListingRegionChoice(query, pendingQuery, val, { allowCancel: true });
-                return;
-            }
-            continueListingGuidance(query, pendingQuery, val, { allowCancel: true });
-            return;
-        }
-    }
-
-    addStreamingBotMsg(loadingId);
-    try {
-        const fallbackPrompt = attachment
-            ? (attachment.kind === 'image' ? "使用者已上傳圖片。請直接根據圖片內容進行分析，不要回答你看不到圖片；若圖片中有文字、表格、截圖或房地產資訊，請先辨識再整理重點。" : "使用者已上傳文件。請直接根據文件內容進行分析，先整理重點再回答問題。")
-            : "";
-        await streamChatResponse({
-            message: val || fallbackPrompt,
-            sessionId: getSessionId(),
-            attachmentData: attachment?.data || null,
-            attachmentMimeType: attachment?.mimeType || null,
-            attachmentName: attachment?.name || null,
-            loadingId
-        });
-    } catch(e) {
-        document.getElementById(loadingId)?.remove();
-        addBotMsg("連線失敗");
-    }
+    clearListingPending();
+    if (!attachment && handleHouseText(val)) return;
+    addBotMsg("目前提供找房功能，請輸入地區和條件，例如「龜山A7 3房 2000萬 有車位」。");
 }
 
 let pendingGuishanAreaQuery = null;
@@ -8697,29 +8648,12 @@ function hasAgeCriteria(query) {
 }
 
 async function detectListingIntent(text) {
-    try {
-        const response = await fetch(`${API_BASE}/api/listing-intent`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: text, sessionId: getSessionId() })
-        });
-        if (!response.ok) return null;
-        const data = await response.json();
-        return data && data.isListing ? data : null;
-    } catch (error) {
-        return null;
-    }
+    const looksLikeHouse = /(\d+|[一二兩三四五])\s*房|\d+\s*萬|車位|透天|大樓|華廈|公寓|套房|店面/.test(text) || extractImplicitBudgetWan(text) !== null;
+    return looksLikeHouse ? { isListing: true, region: 'unknown' } : null;
 }
 
 async function requestGeneralChatResponse(message) {
-    const loadingId = "load-" + Date.now();
-    addStreamingBotMsg(loadingId);
-    try {
-        await streamChatResponse({ message, sessionId: getSessionId(), loadingId });
-    } catch (error) {
-        document.getElementById(loadingId)?.remove();
-        addBotMsg("連線失敗");
-    }
+    addBotMsg("目前提供找房功能，請輸入地區和條件，例如「龜山A7 3房 2000萬 有車位」。");
 }
 
 function cancelListingIntentPrompt(kind) {
@@ -8761,11 +8695,11 @@ async function continueListingGuidance(query, pendingQuery, baseInput, options =
         showGuishanAreaChoice(normalized, pendingQuery, baseInput, { allowCancel });
         return;
     }
-    if (!hasRoomsCriteria(normalized)) {
+    if (!hasRoomsCriteria(normalized) && !/不限房數|套房|店面|辦公|廠房|土地/.test(normalized)) {
         showListingRoomsChoice(normalized, pendingQuery, baseInput, { allowCancel });
         return;
     }
-    if (!hasBudgetCriteria(normalized)) {
+    if (!hasBudgetCriteria(normalized) && !/不限預算/.test(normalized)) {
         showListingBudgetChoice(normalized, pendingQuery, baseInput, { allowCancel });
         return;
     }
@@ -8816,7 +8750,7 @@ function selectListingRooms(roomLabel) {
     if (!pendingListingRoomsQuery) return;
     const { query, pendingQuery, baseInput, allowCancel } = pendingListingRoomsQuery;
     pendingListingRoomsQuery = null;
-    const nextQuery = roomLabel ? normalizeListingQuery(`${query} ${roomLabel}`) : normalizeListingQuery(query);
+    const nextQuery = normalizeListingQuery(`${query} ${roomLabel || '不限房數'}`);
     continueListingGuidance(nextQuery, pendingQuery, baseInput, { allowCancel });
 }
 
@@ -8865,7 +8799,7 @@ function submitListingBudgetUnlimited() {
     if (!pendingListingBudgetQuery) return;
     const { query, pendingQuery, baseInput, allowCancel } = pendingListingBudgetQuery;
     pendingListingBudgetQuery = null;
-    continueListingGuidance(query, pendingQuery, baseInput, { allowCancel });
+    continueListingGuidance(`${query} 不限預算`, pendingQuery, baseInput, { allowCancel });
 }
 
 function shouldAskGuishanArea(query) {
@@ -8878,6 +8812,7 @@ function hasExplicitListingRegion(query) {
 }
 
 function shouldAskCommunityRegion(query) {
+    if (window.noCommunityGuess) return false;
     const communityName = extractCommunityNameFromQuery(query);
     if (!communityName) return false;
     if (inferCommunitySearchRegion(communityName)) return false;
@@ -9035,8 +8970,10 @@ async function startListingSearch(query, pendingQuery, baseInput, loadingId) {
     if (communityLoadPromise) {
         try { await communityLoadPromise; } catch (error) {}
     }
+    const spec = window.pendingListingSpec || null;
+    window.pendingListingSpec = null;
     query = normalizeListingQuery(query);
-    const communityName = extractCommunityNameFromQuery(query);
+    const communityName = spec || window.noCommunityGuess ? "" : extractCommunityNameFromQuery(query);
     const inferredCommunityRegion = communityName ? inferCommunitySearchRegion(communityName) : "";
     if (inferredCommunityRegion && !hasExplicitListingRegion(query)) {
         query = normalizeListingQuery(query, { region: inferredCommunityRegion });
@@ -9088,7 +9025,7 @@ async function startListingSearch(query, pendingQuery, baseInput, loadingId) {
         pagesFetched: 0,
         criteria: null
     };
-    const es = new EventSource(`${API_BASE}/api/listings-stream?q=${encodeURIComponent(query)}`);
+    const es = new EventSource(`${API_BASE}/api/listings-stream?q=${encodeURIComponent(query)}${spec ? `&f=${encodeURIComponent(JSON.stringify(spec))}` : ''}`);
     currentListingStream = es;
 
     es.addEventListener('needCity', (evt) => {
@@ -9194,7 +9131,7 @@ async function startListingSearch(query, pendingQuery, baseInput, loadingId) {
             finalMatchCount = cardsEl.querySelectorAll('[data-match="1"]').length;
         }
         if (statusEl && finalMatchCount === 0) {
-            statusEl.innerText = `找不到完全符合的物件，先顯示候選 ${candidateCount} 筆。`;
+            statusEl.innerText = candidateCount ? `找不到完全符合的物件，先顯示候選 ${candidateCount} 筆。` : '沒有符合條件的物件，請放寬條件再試。';
             listingReviewWorkspaceStatus = `找不到完全符合的物件，先顯示候選 ${candidateCount} 筆。`;
         } else if (statusEl) {
             const totalText = totalPages ? `${totalPages}` : `${pagesFetched}`;
@@ -9578,32 +9515,7 @@ function matchesRoomsByText(item, rooms) {
     return re.test(hay);
 }
 function matchesListingClient(item, criteria) {
-    if (!criteria) return true;
-    if (criteria.communityName) {
-        const hay = `${item.title || ""} ${item.address || ""}`;
-        if (!matchesCommunityName(hay, criteria.communityName)) return false;
-    }
-    if (criteria.district && item.address && !item.address.includes(criteria.district)) return false;
-    if (criteria.rooms !== null) {
-        if (item.rooms !== null && item.rooms !== undefined && item.rooms !== criteria.rooms) {
-            if (!matchesRoomsByText(item, criteria.rooms)) return false;
-        }
-    }
-    if (criteria.maxPrice !== null) {
-        if (item.price && item.price > criteria.maxPrice) return false;
-    }
-    if (criteria.maxAge !== null) {
-        const ageVal = parseFloat(String(item.ageYears || "").replace(/[^\d.]/g, ""));
-        if (!Number.isFinite(ageVal)) return false;
-        if (ageVal > criteria.maxAge) return false;
-    }
-    if (criteria.minArea !== null || criteria.maxArea !== null) {
-        const areaVal = parseAreaValue(item.area);
-        if (areaVal === null) return false;
-        if (criteria.minArea !== null && areaVal < criteria.minArea) return false;
-        if (criteria.maxArea !== null && areaVal > criteria.maxArea) return false;
-    }
-    return true;
+    return true; // 條件已由伺服器篩好
 }
 function hasListingCriteria(text) {
     const hasCity = /(桃園|新北|林口|龜山|A7|A8|A9)/i.test(text);
@@ -9691,12 +9603,7 @@ function renderListingCard(item, isMatch = true, baseMatch = isMatch) {
     const link = item.id
         ? `<button class="press-glow detail-open-btn" data-sn="${item.id}" style="display:inline-flex;align-items:center;padding:6px 10px;border:none;cursor:pointer;">看本案詳情</button>`
         : "";
-    const reviewToggle = item.id
-        ? `<button type="button" class="listing-ai-toggle${listingReviewSelectedSns.includes(String(item.id)) ? ' is-active' : ''}" data-review-toggle-sn="${item.id}">
-                <span class="listing-ai-toggle-circle" aria-hidden="true"></span>
-                <span>AI點評</span>
-           </button>`
-        : "";
+    const reviewToggle = "";
     const badge = `<div class="candidate-badge" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.5);color:white;font-size:10px;padding:4px 6px;border-radius:999px;${isMatch ? "display:none;" : ""}">候選</div>`;
     const dimStyle = isMatch ? "" : "opacity:0.55;filter:saturate(0.7);";
     return `
@@ -13964,50 +13871,8 @@ function openUpload(mode) {
 
     // 3. 執行 AI 請求 (分析或變裝)
 async function startImageAction() {
-    const mode = document.getElementById('uploadOverlay').getAttribute('data-mode');
-    const userText = document.getElementById('imageQuery').value.trim();
-    
-    if (!base64Image) return alert('請先上傳照片！');
-    
     closePopups();
-    const loadingId = "load-" + Date.now();
-    const loadingMsg = (mode === 'doc') ? "📄 正在研讀文件並分析問題..." : "🎨 正在根據風格重新設計空間...";
-    addBotMsg(loadingMsg, loadingId);
-
-    try {
-        const isDoc = mode === 'doc';
-        const endpoint = isDoc ? `${API_BASE}/api/chat` : `${API_BASE}/api/design`;
-        const payload = isDoc
-            ? {
-                message: `請分析這張照片中的文件，並回答使用者的問題：${userText || "請總結重點"}`,
-                imageData: base64Image
-            }
-            : {
-                style: userText || "現代風格",
-                imageData: base64Image
-            };
-
-        const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(payload)
-        });
-        const data = await response.json();
-        document.getElementById(loadingId)?.remove();
-        if (data.image) {
-            addBotMsgHTML(
-                `🖼️ 變裝完成：<div style="margin-top:8px;"><img src="data:${data.mimeType || "image/png"};base64,${data.image}" style="width:100%;border-radius:12px;"/></div>`
-            );
-        } else {
-            addBotMsg(data.text || "⚠️ 變裝失敗，請稍後再試。");
-        }
-    } catch(e) { 
-        document.getElementById(loadingId)?.remove();
-        addBotMsg("⚠️ 連線異常，請確認伺服器。");
-    }
-    
-    // ✅ 已移除 base64Image = ""; 確保傳輸完整
-    document.getElementById('imageQuery').value = "";
+    addBotMsg("AI 分析功能已移除。目前提供找房功能，請輸入地區和條件，例如「龜山A7 3房 2000萬 有車位」。");
 }
 
 function randomGlowBlob() {
@@ -14282,5 +14147,318 @@ document.addEventListener('click', (e) => {
 setAppScreen('chat');
 </script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+.filter-panel{display:flex;flex-direction:column;gap:12px;width:100%;}
+.filter-panel .filter-title{font-size:13px;opacity:.75;margin-bottom:6px;}
+.filter-panel .interaction-container{margin:0;flex-wrap:wrap;}
+.filter-panel .int-btn.is-picked{background:#9b51e0 !important;color:#fff !important;border-color:#9b51e0 !important;}
+.filter-panel .filter-range{display:flex;align-items:flex-end;gap:6px;font-size:14px;white-space:nowrap;}
+.filter-panel .filter-range input{width:72px;padding:0 4px 2px;border:0;border-bottom:1px solid rgba(128,128,128,.8);border-radius:0;background:transparent;color:inherit;font-size:16px;text-align:center;outline:none;-moz-appearance:textfield;appearance:textfield;}
+.filter-panel .filter-range input:focus{border-bottom-color:#9b51e0;}
+.filter-panel .filter-range input::-webkit-inner-spin-button,.filter-panel .filter-range input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+.filter-panel .filter-more{display:none;flex-direction:column;gap:12px;}
+.filter-panel .filter-more.is-open{display:flex;}
+</style>
+<script>
+// 首頁三顆地區按鈕 → 官網同款篩選按鈕
+const FILTER_GROUPS = [
+    { key: 'q6', name: '類別', multi: true, options: [['住宅','1'],['店面','2']] },
+    { key: 'q4', name: '總價', unit: '萬', options: [] },
+    { key: 'q5', name: '坪數（建坪）', unit: '坪', prefix: 'P', options: [] },
+    { key: 'q9', name: '格局', multi: true, join: ',', options: [['1房','1_1'],['2房','2_2'],['3房','3_3'],['4房','4_4'],['5房','5_5']] },
+    { key: 'q8', name: '屋齡', unit: '年', options: [] },
+    { key: 'parking', name: '車位', options: [['有車位','有'],['無車位','無']] },
+    { key: 'q12', name: '樓層', unit: '樓', more: true, options: [] },
+    { key: 'q13', name: '朝向', more: true, options: [['東','1'],['南','2'],['西','3'],['北','4'],['東南','5'],['東北','6'],['西南','7'],['西北','8']] }
+];
+function showFilterPanel(area) {
+    const group = (g) => `<div data-group="${g.key}" data-multi="${g.multi ? 1 : 0}">${g.unit
+        ? `<div class="filter-range">${g.name}：<input type="number" inputmode="numeric" min="0" data-range="lo" aria-label="${g.name}最低"> - <input type="number" inputmode="numeric" min="0" data-range="hi" aria-label="${g.name}最高"> ${g.unit}</div>`
+        : `<div class="filter-title">${g.name}</div><div class="interaction-container">${g.options.map(([label, value]) => `<div class="int-btn ripple-btn" data-value="${value}" onclick="pickFilter(this)">${label}</div>`).join('')}</div>`}
+    </div>`;
+    const html = `<div class="filter-panel" data-area="${area}"><strong>${area}地區｜選好條件後按「開始找房」（不選代表不拘）</strong>`
+        + FILTER_GROUPS.filter((g) => !g.more).map(group).join('')
+        + `<div class="filter-more">${FILTER_GROUPS.filter((g) => g.more).map(group).join('')}</div>`
+        + `<div class="interaction-container"><div class="int-btn ripple-btn" onclick="toggleMoreFilters(this)">更多條件</div><div class="int-btn ripple-btn" onclick="clearFilters(this)">清除</div><div class="int-btn ripple-btn is-picked" onclick="runFilterSearch(this)">開始找房</div></div></div>`;
+    addBotMsgHTML(html.replace(/>\s+</g, '><'));
+}
+function pickFilter(btn) {
+    const group = btn.closest('[data-group]');
+    const on = !btn.classList.contains('is-picked');
+    if (group.dataset.multi !== '1') group.querySelectorAll('.int-btn').forEach((b) => b.classList.remove('is-picked'));
+    btn.classList.toggle('is-picked', on);
+    group.querySelectorAll('input').forEach((i) => { i.value = ''; });
+    syncRoomGroup(btn.closest('.filter-panel'));
+}
+// 選了店面就不顯示幾房，已選的房數一併取消
+function syncRoomGroup(panel) {
+    const shop = !!panel.querySelector('[data-group="q6"] .int-btn.is-picked[data-value="2"]');
+    const rooms = panel.querySelector('[data-group="q9"]');
+    rooms.style.display = shop ? 'none' : '';
+    if (shop) rooms.querySelectorAll('.int-btn').forEach((b) => b.classList.remove('is-picked'));
+}
+function toggleMoreFilters(btn) {
+    btn.textContent = btn.closest('.filter-panel').querySelector('.filter-more').classList.toggle('is-open') ? '收合條件' : '更多條件';
+}
+function clearFilters(btn) {
+    const panel = btn.closest('.filter-panel');
+    panel.querySelectorAll('[data-group] .int-btn').forEach((b) => b.classList.remove('is-picked'));
+    panel.querySelectorAll('input').forEach((i) => { i.value = ''; });
+    syncRoomGroup(panel);
+}
+function runFilterSearch(btn) {
+    const panel = btn.closest('.filter-panel');
+    const spec = { area: panel.dataset.area, q: {}, parking: '' };
+    const words = [panel.dataset.area];
+    for (const g of FILTER_GROUPS) {
+        const el = panel.querySelector(`[data-group="${g.key}"]`);
+        const picked = [...el.querySelectorAll('.int-btn.is-picked')];
+        let value = picked.map((b) => b.dataset.value).join(g.join || '_');
+        let text = picked.map((b) => b.textContent).join('、');
+        const lo = el.querySelector('[data-range="lo"]')?.value || '';
+        const hi = el.querySelector('[data-range="hi"]')?.value || '';
+        if (lo || hi) {
+            let a = parseInt(lo || 0, 10), b = parseInt(hi || 0, 10);
+            if (b && a > b) [a, b] = [b, a];
+            value = `${a}_${b}`;
+            text = `${g.name}${a}~${b || '不限'}${g.unit}`;
+        }
+        if (!value) continue;
+        words.push(text);
+        if (g.key === 'parking') spec.parking = value;
+        else spec.q[g.key] = (g.prefix || '') + value;
+    }
+    const label = words.join(' ');
+    addUserMsgContent(label, null);
+    houseState = { ...parseHouseText(label), area: panel.dataset.area };
+    window.pendingListingSpec = spec;
+    startListingSearch(panel.dataset.area, null, label, `load-${Date.now()}`);
+}
+</script>
+<script>
+// ===== 找房關鍵字：把客戶打的話接到下一步 =====
+const HOUSE_ROADS = {
+    A7: '文青二路,文青路,文化一路,文桃路,華亞三路,樂善一路,樂善二路,樂善三路,樂善街,樂學一路,樂學二路,樂學三路,樂學路,牛角坡路,文禾路,文學路,文達路,文吉路,文工一路,樂捷段,善捷段,長慶一街,長慶二街,長慶三街'.split(','),
+    A8: '文化二路,文化三路,文化七路,文化五路,文化東路,復興一路,復興二路,復興三路,復興北路,復興南路,興華一街,興華三街,文興路,公園路,文昌一街,文昌五街,文東五街,文二三街,文三一街,文三二街,文三三街,文七二街,文七九街,文德二路,忠義路二段,文安街,文南路'.split(',')
+};
+let houseState = {};
+
+function toNumberText(text) {
+    let s = String(text || '')
+        .replace(/[０-９Ａ-Ｚａ-ｚ～－＋．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248))
+        .replace(/(\d)[,，](?=\d{3})/g, '$1')
+        .replace(/臺/g, '台').replace(/兩/g, '二')
+        .replace(/([一二三四五])([二三四五六])房/g, '$1到$2房');
+    const D = { 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+    const cn = (w) => {
+        let total = 0, num = 0, last = 0;
+        for (const c of w) {
+            if (c in D) num = D[c];
+            else if (/[\d.]/.test(c)) return null;
+            else {
+                last = { 十: 10, 百: 100, 千: 1000 }[c];
+                total += (num || 1) * last;
+                num = 0;
+            }
+        }
+        if (num && last >= 100 && !/零/.test(w)) num *= last / 10; // 一千五 = 1500
+        return total + num;
+    };
+    s = s.replace(/(\d+(?:\.\d+)?)\s*億/g, (m, n) => `${Math.round(n * 10000)}萬`)
+        .replace(/一億/g, '10000萬')
+        .replace(/(\d+(?:\.\d+)?)\s*千(\d?)\s*萬?/g, (m, n, h) => `${Math.round(n * 1000 + (h || 0) * 100)}萬`)
+        .replace(/[零一二三四五六七八九十百千]+(?=\s*(?:萬|房|年|坪|樓|以下|以內|以上|左右|到|[~\-至]))/g, (w) => cn(w) ?? w)
+        .replace(/(預算|總價)\s*([零一二三四五六七八九十百千]+)/g, (m, k, w) => k + (cn(w) ?? w))
+        .replace(/[零一二三四五六七八九]*千[零一二三四五六七八九百]*/g, (w) => cn(w) ?? w)
+        .replace(/(\d+)\s*[wW](?![a-zA-Z])/g, '$1萬');
+    return s;
+}
+
+function parseHouseText(raw) {
+    const s = toNumberText(raw);
+    const h = {};
+    // 地區與路名
+    const road = [...HOUSE_ROADS.A7, ...HOUSE_ROADS.A8].find((r) => s.includes(r));
+    const areas = [];
+    if (/A\s*7(?!\d)|體育大學|體大/i.test(s)) areas.push('A7');
+    if (/A\s*8(?!\d)|長庚/i.test(s)) areas.push('A8');
+    if (/林口|A\s*9(?!\d)|三井/i.test(s)) areas.push('林口');
+    if (road && !areas.includes('林口')) {
+        h.road = road;
+        if (!areas.length) areas.push(HOUSE_ROADS.A7.includes(road) ? 'A7' : 'A8');
+    }
+    if (!areas.length && /龜山|桃園/.test(s)) areas.push('龜山');
+    if (areas.length === 1) h.area = areas[0];
+    if (areas.length > 1) h.areas = areas;
+    // 房數
+    const bare = s.replace(/A\s*\d/gi, ' ');
+    const rm = bare.match(/(\d)(?:\s*(?:到|~|-|至|或|、)\s*(\d)|(\d))?\s*(?:\+\s*\d\s*)?房()\s*(以上)?/) || bare.match(/(\d)\s*(?:\+\s*\d\s*)?(?:LDK|R(?![a-z]))/i);
+    if (rm) {
+        const second = rm[2] || rm[3];
+        h.rooms = second ? [+rm[1], +second] : [+rm[1]];
+        h.roomsMore = !!rm[5];
+    }
+    // 總價
+    const rest = s.replace(/A\s*\d/gi, ' ').replace(/[\d.]+\s*(?:到|~|-|至)?\s*[\d.]*\s*(?:幾\s*)?(?:坪|年|房|樓)/g, ' ').replace(/屋齡\s*\d+/g, ' ');
+    let m = rest.match(/(\d{2,5})\s*萬?\s*(?:到|~|-|至)\s*(\d{2,5})/);
+    if (m) h.price = [+m[1], +m[2]];
+    else {
+        m = rest.match(/(?:預算|總價)\D{0,4}(\d{2,5})\s*萬?\s*(以上|左右|上下)?/) || rest.match(/(\d{2,5})\s*萬\s*(以上|左右|上下)?/) || rest.match(/(?<![\d.])([1-9]\d{2,3})(?![\d.]|號|巷|弄|元)\s*(以上|左右|上下)?/);
+        if (m) {
+            const n = +m[1];
+            h.price = m[2] === '以上' ? [n, 0] : (m[2] ? [Math.round(n * 0.9), Math.round(n * 1.1)] : [0, n]);
+        }
+    }
+    // 坪數
+    m = s.match(/(\d+)\s*坪?\s*(?:到|~|-|至)\s*(\d+)\s*坪/);
+    if (m) h.ping = [+m[1], +m[2]];
+    else if ((m = s.match(/(\d+)\s*幾坪/))) h.ping = [+m[1], +m[1] + 9];
+    else if ((m = s.match(/(\d+)\s*坪\s*(以下|以內|內|左右|上下)?/))) {
+        const n = +m[1];
+        h.ping = !m[2] ? [n, 0] : (/左右|上下/.test(m[2]) ? [Math.round(n * 0.9), Math.round(n * 1.1)] : [0, n]);
+    }
+    // 屋齡
+    if (/預售/.test(s)) h.age = '預售屋';
+    else if ((m = s.match(/(\d+)\s*年\s*以上/))) h.age = `屋齡${m[1]}年以上`;
+    else if ((m = s.match(/屋齡\D{0,3}(\d+)/) || s.match(/(\d+)\s*年\s*(?:以內|以下|內)/))) h.age = `屋齡${m[1]}年內`;
+    else if ((m = s.match(/(?:不要|別)超過\s*(\d+)\s*年/))) h.age = `屋齡${m[1]}年內`;
+    else if (/新成屋/.test(s)) h.age = '新成屋';
+    // 樓層
+    if ((m = s.match(/(\d+)\s*樓\s*(?:以上|起)/))) h.floor = [+m[1], 0];
+    else if ((m = s.match(/(\d+)\s*樓\s*(?:以下|以內|內)/))) h.floor = [0, +m[1]];
+    // 說得不明確的條件，之後用按鈕確認
+    const ask = [];
+    if (!h.age && /(不要|不想|別|不喜歡)太?(老|舊)|屋齡(不要|別)太|(屋齡|屋子|房子).{0,2}新|新一點|新一些|新屋|老屋不/.test(s)) ask.push('age');
+    if (/沒(有)?(人)?住過|未住|全新|首次入住|沒人用過/.test(s)) ask.push('new');
+    if (!h.floor) {
+        if (/樓層?(不要|別|不想)太?低|(不要|不想|別)太?低樓層|高樓層|樓層高|不要(1|一)樓|不住(1|一)樓/.test(s)) ask.push('floorHigh');
+        else if (/樓層?(不要|別|不想)太?高|(不要|不想|別)太?高樓層|低樓層|樓層低/.test(s)) ask.push('floorLow');
+    }
+    if (!h.price && /(不要|別)太貴|便宜|預算(不高|有限|不多)|小資|低總價|負擔得起/.test(s)) ask.push('price');
+    if (!h.ping && /(不要|別)太小|大一點|大一些|空間大|坪數大|寬敞|大坪數/.test(s)) ask.push('ping');
+    if (ask.length) h.ask = ask;
+    // 車位
+    if (/(無|沒有?|不要|不用|不需要?|免|不含)\s*(停)?車(位|庫)|無車(?!站)|不要車(?!站)/.test(s)) h.car = false;
+    else if (/車位|車庫|停車|平車|坡平|機械車|有車(?!站)|[含帶附]車(?!站)|房車(?!站)/.test(s)) h.car = true;
+    // 類型
+    const type = [['透天', /透天|別墅|店住透天/], ['套房', /套房/], ['店面', /店面|店舖|店鋪/], ['辦公', /辦公/], ['廠房', /廠房|廠辦|工廠|倉庫/], ['土地', /土地|農地|建地/], ['公寓', /公寓/], ['華廈', /華廈/], ['大樓', /大樓|電梯/]].find((t) => t[1].test(s));
+    if (type) h.type = type[0];
+    if (/捷運|機捷/.test(s)) h.mrt = true;
+    const near = [['學校', /學校|國小|國中|學區/], ['公園', /近\s*公園|公園旁|公園第一排/], ['市場', /市場|超市|全聯/], ['三井', /三井/]].filter((n) => n[1].test(s)).map((n) => n[0]);
+    if (near.length) h.near = near;
+    return h;
+}
+
+function houseHasCondition(h) {
+    return !!(h.floor || h.fresh || (h.ask && h.ask.length) || h.rooms || h.price || h.ping || h.age || h.car !== undefined || h.type || h.mrt || h.near || h.road);
+}
+
+function houseQuery(h) {
+    const range = ([a, b], unit) => (a && b ? `${a}${unit}到${b}${unit}` : (a ? `${a}${unit}以上` : `${b}${unit}以下`));
+    return [
+        { A7: '龜山A7', A8: '龜山A8' }[h.area] || h.area,
+        h.road,
+        h.rooms && `${h.rooms[0]}房${h.roomsMore ? '以上' : ''}`,
+        h.price && (h.price[0] && h.price[1] ? `${h.price[0]}到${h.price[1]}萬` : (h.price[0] ? `${h.price[0]}萬以上` : `${h.price[1]}萬以下`)),
+        h.ping && (h.ping[0] && h.ping[1] ? `坪數${range(h.ping, '坪')}` : range(h.ping, '坪')),
+        h.age,
+        h.floor && (h.floor[0] ? `${h.floor[0]}樓以上` : `${h.floor[1]}樓以下`),
+        h.fresh && '標註全新',
+        h.car === true && '有車位',
+        h.car === false && '無車位',
+        h.type,
+        h.mrt && '近捷運',
+        ...(h.near || []).map((n) => `近${n}`)
+    ].filter(Boolean).join(' ');
+}
+
+function showAreaChoice(areas, raw) {
+    addBotMsgHTML(`請先選擇地區：<div class="interaction-container">${areas.map((a) => `<div class="int-btn ripple-btn" onclick="chooseHouseArea('${a}')">${a}地區</div>`).join('')}</div>`);
+}
+
+function chooseHouseArea(area) {
+    houseState.area = area;
+    nextHouseStep(houseState.raw || area);
+}
+
+const HOUSE_ASK = {
+    age: ['「不要太老」是指屋齡幾年以內呢？', [['5年內', { age: '屋齡5年內' }], ['10年內', { age: '屋齡10年內' }], ['20年內', { age: '屋齡20年內' }], ['30年內', { age: '屋齡30年內' }], ['不限屋齡', {}]]],
+    new: ['想找「沒住過」的房子，您要哪一種？（官網沒有「是否住過」的欄位）', [['預售屋', { age: '預售屋' }], ['屋齡1年內', { age: '屋齡1年內' }], ['文字寫全新／未住', { fresh: true }], ['不限', {}]]],
+    floorHigh: ['樓層最低要幾樓呢？', [['3樓以上', { floor: [3, 0] }], ['5樓以上', { floor: [5, 0] }], ['8樓以上', { floor: [8, 0] }], ['10樓以上', { floor: [10, 0] }], ['不限樓層', {}]]],
+    floorLow: ['樓層最高到幾樓呢？', [['3樓以下', { floor: [0, 3] }], ['5樓以下', { floor: [0, 5] }], ['8樓以下', { floor: [0, 8] }], ['不限樓層', {}]]],
+    price: ['總價希望在多少以內呢？', [['1000萬內', { price: [0, 1000] }], ['1500萬內', { price: [0, 1500] }], ['2000萬內', { price: [0, 2000] }], ['2500萬內', { price: [0, 2500] }], ['3000萬內', { price: [0, 3000] }], ['不限預算', {}]]],
+    ping: ['坪數最少要多大呢？（建坪）', [['20坪以上', { ping: [20, 0] }], ['30坪以上', { ping: [30, 0] }], ['40坪以上', { ping: [40, 0] }], ['50坪以上', { ping: [50, 0] }], ['不限坪數', {}]]]
+};
+
+function showHouseQuestion(key) {
+    const [question, options] = HOUSE_ASK[key];
+    addBotMsgHTML(`${question}<div class="interaction-container">${options.map(([label], i) => `<div class="int-btn ripple-btn" onclick="chooseHouseOption('${key}', ${i}, this)">${label}</div>`).join('')}</div>`);
+}
+
+function chooseHouseOption(key, index, btn) {
+    if (!(houseState.ask || []).includes(key)) return; // 舊訊息的按鈕不重複處理
+    const [label, patch] = HOUSE_ASK[key][1][index];
+    btn?.classList.add('is-picked');
+    addUserMsgContent(label, null);
+    Object.assign(houseState, patch);
+    houseState.ask = houseState.ask.filter((k) => k !== key);
+    // 回答「不限」的條件，後面不要再問一次
+    if (key === 'price' && !patch.price) houseState.anyPrice = true;
+    nextHouseStep(houseState.raw);
+}
+
+// 決定下一步：選地區 → 確認模糊條件 → 條件按鈕 → 搜尋
+function nextHouseStep(raw) {
+    const h = houseState;
+    window.noCommunityGuess = true;
+    if (!h.area) return showAreaChoice(['A7', 'A8', '林口'], raw);
+    if (h.area === '龜山') return showAreaChoice(['A7', 'A8'], raw);
+    if (h.ask && h.ask.length) return showHouseQuestion(h.ask[0]);
+    if (!houseHasCondition(h)) return showFilterPanel(h.area);
+    if (h.rooms && h.rooms.length > 1) {
+        // 想看兩種房型：帶到按鈕畫面並先幫忙選好
+        showFilterPanel(h.area);
+        const panel = [...document.querySelectorAll('.filter-panel')].pop();
+        for (const n of h.rooms) panel.querySelector(`[data-group="q9"] [data-value="${n}_${n}"]`)?.classList.add('is-picked');
+        if (h.car !== undefined) panel.querySelector(`[data-group="parking"] [data-value="${h.car ? '有' : '無'}"]`)?.classList.add('is-picked');
+        const fill = (key, v) => v && panel.querySelectorAll(`[data-group="${key}"] input`).forEach((el, i) => { el.value = v[i] || ''; });
+        fill('q4', h.price);
+        fill('q5', h.ping);
+        fill('q8', h.age && h.age.match(/屋齡(\d+)年內/) && [0, +h.age.match(/\d+/)[0]]);
+        fill('q12', h.floor);
+        return;
+    }
+    continueListingGuidance(houseQuery(h) + (h.anyPrice && !h.price ? ' 不限預算' : ''), null, raw, { allowCancel: true });
+}
+
+// 回傳 true 代表這句話已經接手處理
+function handleHouseText(raw) {
+    if (/租屋|租房|出租|承租|想租|要租|租的|月租/.test(raw)) {
+        addBotMsg('目前這裡只提供買賣物件，租屋請直接洽詢業務。');
+        return true;
+    }
+    if (/重新找|重來|重新搜尋|清除條件/.test(raw)) houseState = {};
+    // 指定社區名稱時，走原本的社區搜尋
+    if (Object.values(communityDb || {}).flat().some((name) => raw.includes(name))) {
+        window.noCommunityGuess = false;
+        continueListingGuidance(normalizeListingQuery(raw), null, raw, { allowCancel: true });
+        return true;
+    }
+    const h = parseHouseText(raw);
+    const wantsHouse = /找房|找屋|買房|買屋|看房|房子|物件|找.*房|想買|想找|要找|有沒有.*(房|屋)|推薦/.test(raw);
+    if (!h.area && !h.areas && !houseHasCondition(h) && !wantsHouse) return false;
+    if (h.areas) {
+        houseState = { ...h, areas: undefined, raw };
+        showAreaChoice(h.areas, raw);
+        return true;
+    }
+    // 換地區算新的搜尋；沒講地區就沿用上一次的條件再加上去
+    const keep = h.area && h.area !== houseState.area && houseState.area && houseState.area !== '龜山' && !/^(那|改|換)/.test(raw) ? {} : { ...houseState, road: h.area ? undefined : houseState.road };
+    houseState = { ...keep, ...h, raw };
+    if (h.area && !houseHasCondition(h) && wantsHouse) houseState = { area: h.area, raw };
+    nextHouseStep(raw);
+    return true;
+}
+</script>
 </body>
 </html>
