@@ -14,13 +14,16 @@
   },
   "agent02": {
     "password": "1234",
-    "name": "業務agent02",
+    "name": "羅元坤",
     "bio": "",
     "photoUrl": "",
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent03": {
     "password": "1234",
@@ -30,7 +33,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent04": {
     "password": "1234",
@@ -40,7 +46,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent05": {
     "password": "1234",
@@ -50,7 +59,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent06": {
     "password": "1234",
@@ -60,7 +72,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent07": {
     "password": "1234",
@@ -70,7 +85,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent08": {
     "password": "1234",
@@ -80,7 +98,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent09": {
     "password": "1234",
@@ -90,7 +111,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent10": {
     "password": "1234",
@@ -100,7 +124,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent11": {
     "password": "1234",
@@ -110,7 +137,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent12": {
     "password": "1234",
@@ -120,7 +150,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent13": {
     "password": "1234",
@@ -130,7 +163,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent14": {
     "password": "1234",
@@ -140,7 +176,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent15": {
     "password": "1234",
@@ -150,7 +189,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent16": {
     "password": "1234",
@@ -160,7 +202,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent17": {
     "password": "1234",
@@ -170,7 +215,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent18": {
     "password": "1234",
@@ -180,7 +228,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent19": {
     "password": "1234",
@@ -190,7 +241,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent20": {
     "password": "1234",
@@ -200,7 +254,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent21": {
     "password": "1234",
@@ -210,7 +267,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent22": {
     "password": "1234",
@@ -220,7 +280,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent23": {
     "password": "1234",
@@ -230,7 +293,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent24": {
     "password": "1234",
@@ -240,7 +306,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent25": {
     "password": "1234",
@@ -250,7 +319,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent26": {
     "password": "1234",
@@ -260,7 +332,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent27": {
     "password": "1234",
@@ -270,7 +345,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent28": {
     "password": "1234",
@@ -280,7 +358,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent29": {
     "password": "1234",
@@ -290,7 +371,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent30": {
     "password": "1234",
@@ -300,7 +384,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent31": {
     "password": "1234",
@@ -310,7 +397,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent32": {
     "password": "1234",
@@ -320,7 +410,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent33": {
     "password": "1234",
@@ -330,7 +423,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent34": {
     "password": "1234",
@@ -340,7 +436,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent35": {
     "password": "1234",
@@ -350,7 +449,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent36": {
     "password": "1234",
@@ -360,7 +462,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent37": {
     "password": "1234",
@@ -370,7 +475,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent38": {
     "password": "1234",
@@ -380,7 +488,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent39": {
     "password": "1234",
@@ -390,7 +501,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent40": {
     "password": "1234",
@@ -400,7 +514,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent41": {
     "password": "1234",
@@ -410,7 +527,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent42": {
     "password": "1234",
@@ -420,7 +540,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent43": {
     "password": "1234",
@@ -430,7 +553,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent44": {
     "password": "1234",
@@ -440,7 +566,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent45": {
     "password": "1234",
@@ -450,7 +579,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent46": {
     "password": "1234",
@@ -460,7 +592,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent47": {
     "password": "1234",
@@ -470,7 +605,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent48": {
     "password": "1234",
@@ -480,7 +618,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent49": {
     "password": "1234",
@@ -490,7 +631,10 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   },
   "agent50": {
     "password": "1234",
@@ -500,6 +644,9 @@
     "lineUrl": "",
     "phoneNumber": "",
     "mediaPlaylistTour": "",
-    "mediaPlaylistKnowledge": ""
+    "mediaPlaylistKnowledge": "",
+    "featuredUrl": "",
+    "mediaTitle": "",
+    "mediaUrl": ""
   }
 }
